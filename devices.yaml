@@ -3,6 +3,10 @@ password: cisco
 timeout_seconds: 15
 workers: 10
 
+commands:
+  - show version
+  - show hostname
+
 devices:
   - name: leaf1
     host: 172.16.10.214

@@ -23,6 +23,7 @@ type Inventory struct {
 	Password       string   `yaml:"password"`
 	TimeoutSeconds int      `yaml:"timeout_seconds"`
 	Workers        int      `yaml:"workers"`
+	Commands       []string `yaml:"commands"`
 	Devices        []Device `yaml:"devices"`
 }
 
@@ -33,12 +34,17 @@ type Device struct {
 }
 
 type Result struct {
-	Device    string `json:"device"`
-	Host      string `json:"host"`
-	Success   bool   `json:"success"`
-	Error     string `json:"error,omitempty"`
-	ShowVer   string `json:"show_version,omitempty"`
-	Timestamp string `json:"timestamp"`
+	Device    string          `json:"device"`
+	Host      string          `json:"host"`
+	Success   bool            `json:"success"`
+	Error     string          `json:"error,omitempty"`
+	Commands  []CommandResult `json:"commands,omitempty"`
+	Timestamp string          `json:"timestamp"`
+}
+
+type CommandResult struct {
+	Command string `json:"command"`
+	Output  string `json:"output"`
 }
 
 type NXOSClient struct {
@@ -126,6 +132,11 @@ func collectDevice(inv *Inventory, dev Device) Result {
 		Timestamp: time.Now().Format(time.RFC3339),
 	}
 
+	if len(inv.Commands) == 0 {
+		result.Error = "no commands configured in inventory"
+		return result
+	}
+
 	client := NewNXOSClient(dev, inv.Username, inv.Password, time.Duration(inv.TimeoutSeconds)*time.Second)
 
 	if err := client.Connect(); err != nil {
@@ -139,14 +150,20 @@ func collectDevice(inv *Inventory, dev Device) Result {
 		return result
 	}
 
-	output, err := client.RunCommand("show version")
-	if err != nil {
-		result.Error = err.Error()
-		return result
+	for _, cmd := range inv.Commands {
+		output, err := client.RunCommand(cmd)
+		if err != nil {
+			result.Error = err.Error()
+			return result
+		}
+
+		result.Commands = append(result.Commands, CommandResult{
+			Command: cmd,
+			Output:  output,
+		})
 	}
 
 	result.Success = true
-	result.ShowVer = output
 
 	return result
 }

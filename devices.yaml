@@ -1,0 +1,12 @@
+username: admin
+password: cisco
+timeout_seconds: 15
+workers: 10
+
+devices:
+  - name: leaf1
+    host: 172.16.10.214
+    port: 22
+  - name: leaf2
+    host: 172.16.10.215
+    port: 22
